@@ -255,6 +255,34 @@
 
 ---
 
+---
+
+## Сборка из исходников
+
+Требуется Python 3.12+; зависимости ставятся командой
+`pip install -r requirements.txt pyinstaller`.
+
+### Windows
+
+```bash
+python build.py
+```
+
+Результат: `dist/AutoFill.exe`.
+
+### macOS
+
+```bash
+python build_mac.py
+```
+
+Результат: `dist/AutoFill.app` и `dist/AutoFill-<версия>-macOS.dmg`.
+Сборка подписывается ad-hoc сигнатурой: если Gatekeeper не даёт запустить
+приложение на другом Mac, выполните правый клик → «Открыть» либо
+`xattr -cr /Applications/AutoFill.app`.
+
+---
+
 ## Лицензия
 
 Polyform Noncommercial License 1.0.0. Подробности в файле `LICENSE`.
