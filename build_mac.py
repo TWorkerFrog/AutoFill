@@ -80,7 +80,10 @@ def make_dmg(bundle: Path) -> Path | None:
     if staging.exists():
         shutil.rmtree(staging)
     staging.mkdir(parents=True)
-    shutil.copytree(bundle, staging / bundle.name)
+    # symlinks=True обязателен: внутри .app фреймворки связаны симлинками
+    # (Versions/Current -> A); по умолчанию copytree разыменовывает их,
+    # и каждый Qt-фреймворк попадает в образ по 2-3 раза.
+    shutil.copytree(bundle, staging / bundle.name, symlinks=True)
     os.symlink("/Applications", staging / "Applications")
 
     dmg_path = ROOT / "dist" / f"AutoFill-{__version__}-macOS.dmg"
