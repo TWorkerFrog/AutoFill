@@ -18,13 +18,6 @@ EN: dict[str, str] = {
     "Автоцентр по X": "Auto center X",
     "Автоцентр по Y": "Auto center Y",
     "В одну строку": "Single line",
-    "В режиме «Авто» текст переносится по словам на любое число строк с учётом "
-    "выбранного шрифта и полей для печати. Проверка границ учитывает смещения и "
-    "вертикальные края.": (
-        "In Auto mode the text wraps by words to any number of lines using the "
-        "selected font and print margins. Bounds checking takes offsets and "
-        "vertical edges into account."
-    ),
     "В центр": "Center",
     "Выбрать папку сохранения": "Choose output folder",
     "Выбрать папку сохранения…": "Choose output folder…",
@@ -641,16 +634,11 @@ EN: dict[str, str] = {
     "Крестик по Y: вертикальный центр текстового блока": (
         "Y marker: vertical center of the text block"
     ),
-    "В режиме «Авто» текст переносится по словам на любое число строк "
-    "с учётом выбранного шрифта и полей для печати. Тестовое ФИО "
-    "короткое и помещается в одну строку. Чтобы увидеть перенос, "
-    "выберите «Свой текст» на вкладке «Вывод» и введите длинное ФИО. "
-    "Проверка границ учитывает смещения и вертикальные края.": (
-        "In Auto mode the text wraps by words to any number of lines using "
-        "the selected font and print margins. The test name is short and "
-        "fits on one line. To see the wrapping, choose Custom text on the "
-        "Output tab and enter a long name. Bounds checking takes offsets "
-        "and vertical edges into account."
+    "Тестовое ФИО короткое, поэтому чтобы увидеть перенос в режиме "
+    "«Авто», выберите «Свой текст» на вкладке «Вывод» и введите "
+    "длинное ФИО.": (
+        "The test name is short, so to see wrapping in Auto mode choose "
+        "Custom text on the Output tab and enter a long name."
     ),
     "Закрыть окно.": "Close the window.",
     "Подтвердить выбор и закрыть окно.": "Confirm the choice and close the window.",

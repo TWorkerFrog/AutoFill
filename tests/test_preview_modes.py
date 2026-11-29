@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 import resources_rc  # noqa: E402, F401
 import ui.main_window as mw  # noqa: E402
@@ -75,6 +75,24 @@ class PreviewModeTest(unittest.TestCase):
         self.assertEqual(
             window.get_preview_parts(people), ["Петров", "Пётр", "Петрович"]
         )
+        window.close()
+
+    def test_auto_hint_is_one_sentence_under_mode_group(self):
+        window = self.make_window()
+        layout = window.tab_format.layout()
+        widgets = [
+            layout.itemAt(i).widget()
+            for i in range(layout.count())
+            if layout.itemAt(i).widget() is not None
+        ]
+        titles = [w.title() if hasattr(w, "title") else "" for w in widgets]
+        names = [w.objectName() for w in widgets]
+        self.assertLess(titles.index("Режим формирования ФИО"), names.index("hint_label"))
+        self.assertLess(names.index("hint_label"), titles.index("Параметры переноса"))
+
+        hint = window.tab_format.findChild(QLabel, "hint_label")
+        self.assertTrue(hint.text().endswith("."))
+        self.assertEqual(hint.text().count("."), 1)
         window.close()
 
     def test_auto_mode_wraps_long_custom_text(self):

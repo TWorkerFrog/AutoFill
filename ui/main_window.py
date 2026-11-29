@@ -717,6 +717,15 @@ class DiplomaGenerator(QMainWindow):
                 radio.setChecked(True)
         layout.addWidget(mode_group)
 
+        hint = QLabel(
+            "Тестовое ФИО короткое, поэтому чтобы увидеть перенос в режиме "
+            "«Авто», выберите «Свой текст» на вкладке «Вывод» и введите "
+            "длинное ФИО."
+        )
+        hint.setWordWrap(True)
+        hint.setObjectName("hint_label")
+        layout.addWidget(hint)
+
         params_group = QGroupBox("Параметры переноса")
         params_form = QFormLayout(params_group)
         params_form.setVerticalSpacing(12)
@@ -742,16 +751,6 @@ class DiplomaGenerator(QMainWindow):
         params_form.addRow("Поля для печати:", self.margin_spin)
         layout.addWidget(params_group)
 
-        hint = QLabel(
-            "В режиме «Авто» текст переносится по словам на любое число строк "
-            "с учётом выбранного шрифта и полей для печати. Тестовое ФИО "
-            "короткое и помещается в одну строку. Чтобы увидеть перенос, "
-            "выберите «Свой текст» на вкладке «Вывод» и введите длинное ФИО. "
-            "Проверка границ учитывает смещения и вертикальные края."
-        )
-        hint.setWordWrap(True)
-        hint.setObjectName("hint_label")
-        layout.addWidget(hint)
         layout.addStretch()
 
     def build_tab_output(self) -> None:
