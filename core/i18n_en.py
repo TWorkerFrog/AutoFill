@@ -634,11 +634,10 @@ EN: dict[str, str] = {
     "Крестик по Y: вертикальный центр текстового блока": (
         "Y marker: vertical center of the text block"
     ),
-    "Тестовое ФИО короткое, поэтому чтобы увидеть перенос в режиме "
-    "«Авто», выберите «Свой текст» на вкладке «Вывод» и введите "
-    "длинное ФИО.": (
-        "The test name is short, so to see wrapping in Auto mode choose "
-        "Custom text on the Output tab and enter a long name."
+    "В режиме «Авто» текст переносится по словам на любое число строк "
+    "с учётом выбранного шрифта и полей для печати": (
+        "In Auto mode the text wraps by words to any number of lines using "
+        "the selected font and print margins"
     ),
     "Закрыть окно.": "Close the window.",
     "Подтвердить выбор и закрыть окно.": "Confirm the choice and close the window.",

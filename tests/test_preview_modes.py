@@ -77,7 +77,7 @@ class PreviewModeTest(unittest.TestCase):
         )
         window.close()
 
-    def test_auto_hint_is_one_sentence_under_mode_group(self):
+    def test_auto_hint_has_exact_text_under_mode_group(self):
         window = self.make_window()
         layout = window.tab_format.layout()
         widgets = [
@@ -91,8 +91,11 @@ class PreviewModeTest(unittest.TestCase):
         self.assertLess(names.index("hint_label"), titles.index("Параметры переноса"))
 
         hint = window.tab_format.findChild(QLabel, "hint_label")
-        self.assertTrue(hint.text().endswith("."))
-        self.assertEqual(hint.text().count("."), 1)
+        self.assertEqual(
+            hint.text(),
+            "В режиме «Авто» текст переносится по словам на любое число строк "
+            "с учётом выбранного шрифта и полей для печати",
+        )
         window.close()
 
     def test_auto_mode_wraps_long_custom_text(self):

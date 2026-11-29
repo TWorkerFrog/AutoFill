@@ -718,9 +718,8 @@ class DiplomaGenerator(QMainWindow):
         layout.addWidget(mode_group)
 
         hint = QLabel(
-            "Тестовое ФИО короткое, поэтому чтобы увидеть перенос в режиме "
-            "«Авто», выберите «Свой текст» на вкладке «Вывод» и введите "
-            "длинное ФИО."
+            "В режиме «Авто» текст переносится по словам на любое число строк "
+            "с учётом выбранного шрифта и полей для печати"
         )
         hint.setWordWrap(True)
         hint.setObjectName("hint_label")
