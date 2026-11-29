@@ -77,6 +77,34 @@ class PreviewModeTest(unittest.TestCase):
         )
         window.close()
 
+    def test_font_style_controls_are_on_one_row_with_equal_gaps(self):
+        window = self.make_window()
+        window.show()
+        self.app.processEvents()
+        row = window.font_size_spin.parentWidget()
+        labels = {label.text(): label for label in row.findChildren(QLabel)}
+
+        size_spin = window.font_size_spin
+        color_label = labels["Цвет:"]
+        color_field = window.color_preview
+        interval_label = labels["Интервал:"]
+        interval_spin = window.letter_spacing_spin
+
+        def vertical_center(widget):
+            return widget.y() + widget.height() / 2
+
+        self.assertAlmostEqual(vertical_center(size_spin), vertical_center(color_field), delta=1)
+        self.assertAlmostEqual(vertical_center(size_spin), vertical_center(interval_spin), delta=1)
+
+        gap_spin_to_label = color_label.x() - (size_spin.x() + size_spin.width())
+        gap_label_to_field = color_field.x() - (color_label.x() + color_label.width())
+        gap_field_to_label = interval_label.x() - (
+            color_field.x() + color_field.width()
+        )
+        self.assertEqual(gap_spin_to_label, gap_label_to_field)
+        self.assertEqual(gap_field_to_label, gap_spin_to_label)
+        window.close()
+
     def test_auto_hint_has_exact_text_under_mode_group(self):
         window = self.make_window()
         layout = window.tab_format.layout()

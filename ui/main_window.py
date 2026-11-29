@@ -447,14 +447,12 @@ class DiplomaGenerator(QMainWindow):
         self.apply_theme_to_completer(self.completer)
 
         style_row = QWidget()
-        # Два ряда вместо одного: при узкой колонке настроек (окно 900 px)
-        # ряд «Размер / Цвет / Интервал» больше не вылезает за границы и не
-        # обрезается соседним предпросмотром.
-        style_layout = QGridLayout(style_row)
+        # Лёша попросил оставить размер, цвет и интервал в одной строке.
+        # Зазоры между всеми элементами одинаковые, подписи не растягиваются
+        # до ширины соседних подписей.
+        style_layout = QHBoxLayout(style_row)
         style_layout.setContentsMargins(0, 0, 0, 0)
-        style_layout.setHorizontalSpacing(10)
-        style_layout.setVerticalSpacing(10)
-        style_layout.setColumnStretch(4, 1)
+        style_layout.setSpacing(10)
         size_label = QLabel("Размер:")
         label_width = max(
             template_label.sizeHint().width(),
@@ -462,36 +460,41 @@ class DiplomaGenerator(QMainWindow):
             size_label.sizeHint().width(),
         )
         grid.setColumnMinimumWidth(0, label_width)
-        size_label.setFixedWidth(label_width)
-        style_layout.addWidget(size_label, 0, 0)
+        size_label.setFixedWidth(size_label.sizeHint().width())
+        style_layout.addWidget(size_label)
         self.font_size_spin = QSpinBox()
         self.font_size_spin.setRange(1, 2000)
         self.font_size_spin.setValue(100)
-        self.font_size_spin.setFixedWidth(96)
-        style_layout.addWidget(self.font_size_spin, 0, 1)
+        self.font_size_spin.setMinimumWidth(80)
+        self.font_size_spin.setMaximumWidth(96)
+        style_layout.addWidget(self.font_size_spin)
 
         color_label = QLabel("Цвет:")
-        color_label.setFixedWidth(label_width)
-        style_layout.addWidget(color_label, 0, 2)
+        color_label.setFixedWidth(color_label.sizeHint().width())
+        style_layout.addWidget(color_label)
         # Ряд цвета по рефу Figma: второй в строке, высота - как у соседей.
         self.color_preview = ColorField(
             tuple(self.text_color),
             title="Выбрать цвет текста",
         )
-        self.color_preview.setFixedWidth(200)
+        self.color_preview.setMinimumWidth(120)
+        self.color_preview.setMaximumWidth(200)
         self.color_preview.match_height(self.font_size_spin)
         self.color_preview.changed.connect(self._on_text_color_changed)
         self._set_color_preview(self.text_color)
-        style_layout.addWidget(self.color_preview, 0, 3)
+        style_layout.addWidget(self.color_preview)
 
         letter_label = QLabel("Интервал:")
         letter_label.setToolTip("Межбуквенный интервал")
-        style_layout.addWidget(letter_label, 1, 0)
+        letter_label.setFixedWidth(letter_label.sizeHint().width())
+        style_layout.addWidget(letter_label)
         self.letter_spacing_spin = QSpinBox()
         self.letter_spacing_spin.setRange(-20, 200)
         self.letter_spacing_spin.setValue(0)
-        self.letter_spacing_spin.setFixedWidth(96)
-        style_layout.addWidget(self.letter_spacing_spin, 1, 1)
+        self.letter_spacing_spin.setMinimumWidth(80)
+        self.letter_spacing_spin.setMaximumWidth(96)
+        style_layout.addWidget(self.letter_spacing_spin)
+        style_layout.addStretch()
         grid.addWidget(style_row, 2, 0, 1, 4)
         layout.addWidget(source_group)
 
