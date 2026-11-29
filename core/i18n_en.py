@@ -436,4 +436,222 @@ EN: dict[str, str] = {
     "Выберите шаблон, шрифт и добавьте ФИО": (
         "Choose a template and font, then add names"
     ),
+    # Подсказки кнопок и настроек (1.1)
+    "Вернуть настройки по умолчанию. Язык интерфейса и размер окна сохранятся.": (
+        "Reset settings to defaults. Interface language and window size are kept."
+    ),
+    "Оставить текущие настройки без изменений.": "Keep the current settings.",
+    "Сохранить настройки и сразу перезапустить приложение с новым языком.": (
+        "Save settings and restart the app with the new language now."
+    ),
+    "Применить язык при следующем запуске приложения.": (
+        "Apply the language the next time the app starts."
+    ),
+    "Остановить генерацию и закрыть приложение. Незавершённые файлы не сохранятся.": (
+        "Stop generation and close the app. Unfinished files are not saved."
+    ),
+    "Продолжить генерацию и остаться в приложении.": (
+        "Continue generation and stay in the app."
+    ),
+    "Сохранить изменения настроек и выйти.": "Save settings changes and exit.",
+    "Выйти без сохранения изменений.": "Exit without saving changes.",
+    "Вернуться в приложение.": "Return to the app.",
+    "Заменить текущий список содержимым выбранного файла.": (
+        "Replace the current list with the selected file."
+    ),
+    "Добавить строки из файла в конец текущего списка.": (
+        "Append the file lines to the current list."
+    ),
+    "Не загружать файл и оставить список как есть.": (
+        "Do not load the file and keep the list as is."
+    ),
+    "Добавить в основной список только те ФИО, которых там ещё нет.": (
+        "Add only the names that are missing from the main list."
+    ),
+    "Очистить основной список и заполнить его исключениями.": (
+        "Clear the main list and fill it with the excluded names."
+    ),
+    "Оставить оба списка без изменений.": "Keep both lists unchanged.",
+    "Оставить дубликаты и сгенерировать грамоты для всех строк списка.": (
+        "Keep duplicates and generate diplomas for every list entry."
+    ),
+    "Оставить по одному экземпляру каждого ФИО и продолжить.": (
+        "Keep one entry per name and continue."
+    ),
+    "Не генерировать грамоты.": "Do not generate diplomas.",
+    "Сгенерировать все грамоты, даже если текст выходит за поля для печати.": (
+        "Generate all diplomas even if the text exceeds the print margins."
+    ),
+    "Пропустить проблемные ФИО и перенести их в исключения.": (
+        "Skip the problematic names and move them to exclusions."
+    ),
+    "Перезаписать файл новой грамотой.": "Overwrite the file with the new diploma.",
+    "Сохранить существующий файл, а новую грамоту записать рядом с суффиксом номера.": (
+        "Keep the existing file and save the new diploma with a numeric suffix."
+    ),
+    "Не трогать файл: грамота для него не создаётся.": (
+        "Leave the file untouched: no diploma is created for it."
+    ),
+    "Перезаписать существующие файлы новыми грамотами.": (
+        "Overwrite the existing files with new diplomas."
+    ),
+    "Оставить старые файлы, а новые сохранить рядом с суффиксом номера.": (
+        "Keep the old files and save new ones with a numeric suffix."
+    ),
+    "Пропустить ФИО, для которых файл уже есть; остальные грамоты будут созданы.": (
+        "Skip names that already have a file; the rest are still generated."
+    ),
+    "Удалить только файлы из манифеста AutoFill. Шаблон, чужие файлы и папки не затрагиваются.": (
+        "Delete only files listed in the AutoFill manifest. "
+        "The template, other files and folders are not touched."
+    ),
+    "Не удалять файлы и продолжить генерацию без очистки.": (
+        "Do not delete files and continue without cleanup."
+    ),
+    "Открыть папку с созданными файлами в проводнике.": (
+        "Open the folder with the generated files in Explorer."
+    ),
+    "Закрыть окно и вернуться к настройкам.": "Close the window and return to settings.",
+    "Все слова ФИО на одной строке.": "Put all name words on one line.",
+    "Фамилия на первой строке, имя и отчество на второй.": (
+        "Surname on the first line, first and middle names on the second."
+    ),
+    "Каждое слово ФИО на своей строке.": "Put each name word on its own line.",
+    "Первые N слов на первой строке, остальные на следующих. "
+    "Число N задаётся в поле ниже.": (
+        "First N words on the first line, the rest on the following lines. "
+        "N is set in the field below."
+    ),
+    "Строки переносятся автоматически по словам, чтобы текст "
+    "помещался в поля для печати с учётом шрифта.": (
+        "Lines wrap automatically by words so the text fits the print margins "
+        "for the selected font."
+    ),
+    "Сколько первых слов ФИО оставить на первой строке. "
+    "Работает только в режиме «Свой вариант».": (
+        "How many leading name words stay on the first line. "
+        "Used only in the custom mode."
+    ),
+    "Отступ от краёв шаблона, внутри которого текст считается "
+    "безопасным. Используется в режиме «Авто» и при проверке границ.": (
+        "Margin from the template edges where the text is considered safe. "
+        "Used by auto mode and bounds checks."
+    ),
+    "Строки начинаются от левой границы блока.": (
+        "Lines start at the left edge of the block."
+    ),
+    "Строки выравниваются по центру блока.": "Lines are centered in the block.",
+    "Строки заканчиваются у правой границы блока.": (
+        "Lines end at the right edge of the block."
+    ),
+    "Координата X левого края блока текста в пикселях.": (
+        "X coordinate of the text block left edge in pixels."
+    ),
+    "Автоматически центрировать блок текста по горизонтали. "
+    "Снимите галочку, чтобы задать X вручную.": (
+        "Center the text block horizontally automatically. "
+        "Uncheck to set X manually."
+    ),
+    "Координата Y верхнего края блока текста в пикселях.": (
+        "Y coordinate of the text block top edge in pixels."
+    ),
+    "Автоматически центрировать блок текста по вертикали. "
+    "Снимите галочку, чтобы задать Y вручную.": (
+        "Center the text block vertically automatically. "
+        "Uncheck to set Y manually."
+    ),
+    "Сдвиг блока текста вправо или влево относительно выбранной позиции.": (
+        "Shift the text block left or right from the chosen position."
+    ),
+    "Сдвиг блока текста вверх или вниз относительно выбранной позиции.": (
+        "Shift the text block up or down from the chosen position."
+    ),
+    "Дополнительное расстояние между строками ФИО в пикселях.": (
+        "Extra distance between name lines in pixels."
+    ),
+    "Открыть редактор грамоты: точная позиция маркера, границы полей "
+    "и подсказки по управлению.": (
+        "Open the diploma editor: exact marker position, print margins and "
+        "control hints."
+    ),
+    "Вернуть автоцентровку и нулевые смещения блока текста.": (
+        "Restore auto centering and zero text block offsets."
+    ),
+    "Сохранить каждую грамоту отдельной картинкой PNG.": (
+        "Save each diploma as a separate PNG image."
+    ),
+    "Сохранить грамоты в PDF: по файлу на человека или одним общим файлом.": (
+        "Save diplomas as PDF: one file per person or a single shared file."
+    ),
+    "Создать отдельный PDF для каждого ФИО.": "Create a separate PDF for each name.",
+    "Собрать все грамоты в один PDF. Имя файла задаётся ниже.": (
+        "Put all diplomas into one PDF. The file name is set below."
+    ),
+    "Показывать окно редактора с грамотой перед каждым запуском "
+    "генерации. Живой предпросмотр при этом уже работает справа.": (
+        "Show the diploma editor before each generation run. "
+        "The live preview already works on the right."
+    ),
+    "Показывать в редакторе стандартное тестовое ФИО.": (
+        "Show the standard test name in the editor."
+    ),
+    "Показывать ФИО с самым длинным текстом из списка.": (
+        "Show the longest name from the list in the editor."
+    ),
+    "Показывать в редакторе произвольный текст из поля ниже.": (
+        "Show custom text from the field below in the editor."
+    ),
+    "Всегда использовать тёмное оформление.": "Always use the dark theme.",
+    "Всегда использовать светлое оформление.": "Always use the light theme.",
+    "Следовать теме Windows: светлая или тёмная выбирается автоматически.": (
+        "Follow the Windows theme: light or dark is chosen automatically."
+    ),
+    "Язык интерфейса. Новый язык применяется после перезапуска.": (
+        "Interface language. The new language applies after a restart."
+    ),
+    "Выбрать файл шаблона грамоты (JPG или PNG).": (
+        "Choose the diploma template file (JPG or PNG)."
+    ),
+    "Выбрать файл шрифта TTF или OTF.": "Choose a TTF or OTF font file.",
+    "Загрузить список ФИО из текстового файла: одна строка - один человек.": (
+        "Load a name list from a text file: one line per person."
+    ),
+    "Очистить список ФИО.": "Clear the name list.",
+    "Вернуть исключённые ФИО в основной список: добавить недостающие "
+    "или заменить список целиком.": (
+        "Move excluded names back to the main list: add missing ones or "
+        "replace the whole list."
+    ),
+    "Показывать выбор «добавить недостающие» или «заменить список» "
+    "перед переносом исключений.": (
+        "Ask whether to add missing names or replace the list before moving "
+        "excluded entries."
+    ),
+    "Выбрать папку для сохранения грамот.": "Choose the folder for saving diplomas.",
+    "Вернуть все настройки к значениям по умолчанию. "
+    "Язык интерфейса и положение окна останутся прежними.": (
+        "Reset all settings to defaults. The interface language and window "
+        "position are kept."
+    ),
+    "Крестик по X: левый/правый край блока или его центр "
+    "в зависимости от выравнивания": (
+        "X marker: left or right edge of the block, or its center depending "
+        "on alignment"
+    ),
+    "Крестик по Y: вертикальный центр текстового блока": (
+        "Y marker: vertical center of the text block"
+    ),
+    "В режиме «Авто» текст переносится по словам на любое число строк "
+    "с учётом выбранного шрифта и полей для печати. Тестовое ФИО "
+    "короткое и помещается в одну строку. Чтобы увидеть перенос, "
+    "выберите «Свой текст» на вкладке «Вывод» и введите длинное ФИО. "
+    "Проверка границ учитывает смещения и вертикальные края.": (
+        "In Auto mode the text wraps by words to any number of lines using "
+        "the selected font and print margins. The test name is short and "
+        "fits on one line. To see the wrapping, choose Custom text on the "
+        "Output tab and enter a long name. Bounds checking takes offsets "
+        "and vertical edges into account."
+    ),
+    "Закрыть окно.": "Close the window.",
+    "Подтвердить выбор и закрыть окно.": "Confirm the choice and close the window.",
 }
