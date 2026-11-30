@@ -31,6 +31,77 @@ def _iter_sources():
     yield ROOT / "main.py"
 
 
+# Ключи словаря, которых больше нет в исходниках: остались от прошлой схемы,
+# где tr() вызывали на кусках склеенных строк.  Список зафиксирован явно,
+# чтобы новые мёртвые ключи ловились тестом.  Чистится отдельной задачей.
+KNOWN_DEAD_KEYS = {
+    "» не найден",
+    "» уже существует. Что сделать?",
+    "Английский",
+    "В папке уже есть",
+    "Выбрать папку для сохранения грамот.",
+    "Выбрать папку сохранения",
+    "Выбрать шаблон",
+    "Загружен список:",
+    "Загрузить список ФИО",
+    "Найдено: {visible} из {total}",
+    "Найдены дубликаты (",
+    "Ошибок:",
+    "ПЕЧАТЬ",
+    "ПОЛОЖЕНИЕ",
+    "Правый клик: поставить точку (левый край блока)",
+    "Правый клик: поставить точку (правый край блока)",
+    "Правый клик: поставить точку (центр блока)",
+    "Пропущено:",
+    "Сколько ФИО в списке",
+    "Сколько строк подходит под поиск",
+    "Создано:",
+    "Сохранение настроек",
+    "Сохранить настройки перед выходом?",
+    "ТЕКСТ",
+    "Текст выходит за поля для печати у",
+    "Удалено ранее созданных файлов:",
+    "ФИО: 0",
+    "ФИО: {count}",
+    "Файл «",
+    "Файлов создано:",
+    "Цвет крестика",
+    "Цвет полей для печати",
+    "Цвет текста",
+    "Шаблон",
+    "Шрифт «",
+    "Язык",
+    "грамот:",
+    "файл(ов) с такими именами.",
+    "файл(ов), созданных AutoFill ранее?",
+    "…и ещё",
+}
+
+
+def _norm(value: str) -> str:
+    """Схлопывает любые пробелы: отступы в многострочных литералах не важны."""
+
+    return " ".join(value.split())
+
+
+def source_literals() -> set[str]:
+    """Все строковые литералы исходников без самого словаря переводов.
+
+    AST сам склеивает соседние литералы и раскрывает escape-последовательности,
+    поэтому сравнение идёт с тем, что реально увидит tr() в рантайме.
+    """
+
+    values: set[str] = set()
+    for path in _iter_sources():
+        if path.name == "i18n_en.py":
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                values.add(node.value)
+    return values
+
+
 def collect_tr_keys() -> set[str]:
     """Собирает все строковые литералы вызовов tr("...").
 
@@ -66,11 +137,18 @@ class TestDictionaryCompleteness:
         missing = sorted(collect_tr_keys() - set(EN))
         assert not missing, f"Нет перевода для: {missing[:10]}"
 
-    def test_dictionary_keys_exist_in_sources(self):
-        # Мёртвые ключи не ошибка, но их рост мешает: проверяем, что словарь
-        # не разросся мусором сильнее, чем ключей в коде.
-        keys = collect_tr_keys()
-        assert len(EN) <= 4 * len(keys) + 40
+    def test_no_new_dead_keys(self):
+        # Часть переводов подставляется в tr() через переменные и склейки,
+        # поэтому проверяем присутствие ключа среди литералов исходников.
+        literals = source_literals()
+        normalized = {_norm(value) for value in literals}
+        dead = {
+            key
+            for key in EN
+            if key not in literals and _norm(key) not in normalized
+        }
+        unknown = sorted(dead - KNOWN_DEAD_KEYS)
+        assert not unknown, f"Мёртвые ключи без записи в KNOWN_DEAD_KEYS: {unknown}"
 
     def test_all_values_are_nonempty_strings(self):
         bad = [key for key, value in EN.items() if not isinstance(value, str) or not value.strip()]

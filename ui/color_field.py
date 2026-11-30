@@ -37,6 +37,8 @@ def clamp_rgba(color) -> tuple[int, int, int, int]:
     """Приводит цвет (3 или 4 компонента) к кортежу RGBA."""
 
     parts = [int(part) for part in tuple(color)][:4]
+    while len(parts) < 3:
+        parts.append(0)
     while len(parts) < 4:
         parts.append(255)
     return tuple(max(0, min(255, part)) for part in parts)  # type: ignore[return-value]
@@ -227,11 +229,11 @@ class ColorField(QFrame):
         ):
             self._refresh()  # неверный ввод: вернуть текущий цвет
             return
-        color = QColor(f"#{text}")
-        if len(text) == 6:
-            # Альфа в hex не пишется — сохраняем текущую.
-            color.setAlpha(self._rgba[3])
-        self._rgba = color.red(), color.green(), color.blue(), color.alpha()
+        # Qt читает 8 цифр как AARRGGBB, а в интерфейсе используется RRGGBBAA,
+        # поэтому разбираем компоненты вручную.
+        red, green, blue = (int(text[index:index + 2], 16) for index in (0, 2, 4))
+        alpha = int(text[6:8], 16) if len(text) == 8 else self._rgba[3]
+        self._rgba = red, green, blue, alpha
         self._refresh()
         self.changed.emit(self._rgba)
 

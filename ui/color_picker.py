@@ -548,9 +548,18 @@ class ColorPickerDialog(QDialog):
 
         text = self.hex_edit.text().strip().lstrip("#")
         if len(text) in (6, 8) and all(ch in "0123456789abcdefABCDEF" for ch in text):
-            color = QColor(f"#{text}")
-            if color.isValid() and not self._loading_fields:
-                self._apply_rgb_color(color)
+            if self._loading_fields:
+                return
+            # Qt читает 8 цифр как AARRGGBB, а в интерфейсе используется RRGGBBAA.
+            red, green, blue = (int(text[index:index + 2], 16) for index in (0, 2, 4))
+            if len(text) == 8:
+                self._alpha = int(text[6:8], 16) / 255.0
+                self.alpha_strip.set_position(self._alpha)
+                self.alpha_spin.blockSignals(True)
+                self.alpha_spin.setValue(_alpha_percent(round(self._alpha * 255)))
+                self.alpha_spin.blockSignals(False)
+            color = QColor(red, green, blue)
+            self._apply_rgb_color(color)
 
     def _on_rgb_changed(self, _value: int) -> None:
         if self._loading_fields:
