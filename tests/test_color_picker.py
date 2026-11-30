@@ -18,11 +18,17 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtGui import QPixmap  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QAbstractSpinBox, QApplication  # noqa: E402
 
 import resources_rc  # noqa: E402, F401
-from ui.color_picker import ColorPickerDialog, _GradientStrip, _SvSquare  # noqa: E402
+from ui.color_picker import (  # noqa: E402
+    ColorPickerDialog,
+    _alpha_percent,
+    _GradientStrip,
+    _SvSquare,
+)
 
 
 class ColorPickerCacheTest(unittest.TestCase):
@@ -77,6 +83,21 @@ class ColorPickerCacheTest(unittest.TestCase):
         strip.refresh_gradient()
         self.assertEqual(len(built), 2)
         self.assertIsNot(strip._pixmap, first)
+
+    def test_alpha_spin_has_no_buttons_and_is_centered(self) -> None:
+        dialog = ColorPickerDialog(None, "", (200, 100, 50, 255))
+        spin = dialog.alpha_spin
+        self.assertEqual(spin.buttonSymbols(), QAbstractSpinBox.NoButtons)
+        self.assertEqual(spin.alignment() & Qt.AlignHorizontal_Mask, Qt.AlignHCenter)
+        self.assertEqual(spin.suffix(), " %")
+        self.assertEqual(spin.value(), 100)
+        dialog.close()
+
+    def test_alpha_percent_round_trip_is_stable(self) -> None:
+        for alpha in range(256):
+            percent = _alpha_percent(alpha)
+            restored = round(percent * 255 / 100)
+            self.assertEqual(_alpha_percent(restored), percent)
 
     def test_dialog_hue_strip_not_rebuilt_on_color_changes(self) -> None:
         dialog = ColorPickerDialog(None, "", (200, 100, 50, 255))

@@ -67,6 +67,12 @@ def color_format() -> str:
     return _current_format
 
 
+def _alpha_percent(alpha: int) -> int:
+    """Альфа 0-255 в проценты 0-100 без дрейфа округления."""
+
+    return max(0, min(100, round(alpha * 100 / 255)))
+
+
 def _persist_color_format(fmt: str) -> None:
     """Сохраняет формат в settings.json сразу, не дожидаясь выхода."""
 
@@ -372,8 +378,10 @@ class ColorPickerDialog(QDialog):
 
         self.alpha_spin = QSpinBox()
         self.alpha_spin.setRange(0, 100)
-        self.alpha_spin.setValue(max(0, min(100, round(alpha / 2.55))))
+        self.alpha_spin.setValue(_alpha_percent(alpha))
         self.alpha_spin.setSuffix(" %")
+        self.alpha_spin.setButtonSymbols(QAbstractSpinBox.NoButtons)
+        self.alpha_spin.setAlignment(Qt.AlignCenter)
         self.alpha_spin.setFixedWidth(96)
         self.alpha_spin.setToolTip(tr("Непрозрачность в процентах"))
         bottom.addWidget(self.alpha_spin)
@@ -486,7 +494,7 @@ class ColorPickerDialog(QDialog):
         finally:
             self._loading_fields = False
         self.alpha_spin.blockSignals(True)
-        self.alpha_spin.setValue(max(0, min(100, round(alpha / 2.55))))
+        self.alpha_spin.setValue(_alpha_percent(alpha))
         self.alpha_spin.blockSignals(False)
 
     def _apply_rgb_color(self, color: QColor) -> None:
