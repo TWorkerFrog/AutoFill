@@ -13,6 +13,7 @@ from contextlib import suppress
 from PySide6.QtCore import QPointF, QRect, QRegularExpression, Qt, Signal
 from PySide6.QtGui import (
     QColor,
+    QImage,
     QLinearGradient,
     QPainter,
     QPen,
@@ -443,21 +444,25 @@ class ColorPickerDialog(QDialog):
         return pixmap
 
     def _alpha_gradient(self, width: int, height: int) -> QPixmap:
-        """Полоса прозрачности для текущего RGB."""
+        """Полоса прозрачности для текущего RGB.
 
-        pixmap = QPixmap(width, height)
-        painter = QPainter(pixmap)
+        Заливка через QPainter давала битые пиксели: Qt хранит цвет в
+        premultiplied виде, и при альфе 1-2 цвет читается как (255, 0, 0) вместо
+        исходного. Здесь ARGB записывается явно в QImage высотой 1 пиксель,
+        затем изображение быстро растягивается по высоте. Это width вызовов
+        setPixelColor вместо width * height и ровная полоса без артефактов.
+        """
+
+        image = QImage(width, 1, QImage.Format_ARGB32)
         base = QColor.fromHsvF(self._hue, self._current_s, self._current_v)
-        transparent = QColor(base)
-        transparent.setAlpha(0)
-        opaque = QColor(base)
-        opaque.setAlpha(255)
-        gradient = QLinearGradient(0, 0, width, 0)
-        gradient.setColorAt(0.0, transparent)
-        gradient.setColorAt(1.0, opaque)
-        painter.fillRect(pixmap.rect(), gradient)
-        painter.end()
-        return pixmap
+        last = max(1, width - 1)
+        for x in range(width):
+            color = QColor(base)
+            color.setAlpha(round(255 * x / last))
+            image.setPixelColor(x, 0, color)
+        return QPixmap.fromImage(image).scaled(
+            width, height, Qt.IgnoreAspectRatio, Qt.FastTransformation
+        )
 
     def _repaint_strips(self) -> None:
         """Обновляет только зависящую от цвета полосу, не пересоздавая все."""

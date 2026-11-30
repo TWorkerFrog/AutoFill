@@ -36,9 +36,10 @@ class ColorPickerCacheTest(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.app = QApplication.instance() or QApplication([])
 
-    def test_no_pixel_by_pixel_loops(self) -> None:
+    def test_no_nested_pixel_loops(self) -> None:
         source = (ROOT / "ui" / "color_picker.py").read_text(encoding="utf-8")
-        self.assertNotIn("setPixelColor", source)
+        self.assertNotIn("for y in range", source)
+        self.assertEqual(source.count("setPixelColor("), 1)
 
     def test_sv_square_reuses_gradient_when_hue_unchanged(self) -> None:
         square = _SvSquare()
@@ -98,6 +99,33 @@ class ColorPickerCacheTest(unittest.TestCase):
             percent = _alpha_percent(alpha)
             restored = round(percent * 255 / 100)
             self.assertEqual(_alpha_percent(restored), percent)
+
+    def test_alpha_gradient_has_clean_monotonic_pixels(self) -> None:
+        dialog = ColorPickerDialog(None, "", (200, 100, 50, 255))
+        dialog.resize(404, 500)
+        dialog.show()
+        self.app.processEvents()
+        image = dialog.alpha_strip._pixmap.toImage()
+        width, height = image.width(), image.height()
+        self.assertGreater(width, 100)
+
+        first = image.pixelColor(0, height // 2)
+        last = image.pixelColor(width - 1, height // 2)
+        self.assertEqual(first.alpha(), 0)
+        self.assertEqual(last.alpha(), 255)
+
+        base = (last.red(), last.green(), last.blue())
+        previous = -1
+        for x in range(width):
+            color = image.pixelColor(x, height // 2)
+            self.assertGreaterEqual(color.alpha(), previous)
+            previous = color.alpha()
+            if color.alpha() >= 32:
+                for actual, expected in zip(
+                    (color.red(), color.green(), color.blue()), base, strict=True
+                ):
+                    self.assertLessEqual(abs(actual - expected), 6)
+        dialog.close()
 
     def test_dialog_hue_strip_not_rebuilt_on_color_changes(self) -> None:
         dialog = ColorPickerDialog(None, "", (200, 100, 50, 255))
