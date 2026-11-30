@@ -14,6 +14,7 @@ from PySide6.QtCore import QPointF, QRect, QRegularExpression, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QImage,
+    QLinearGradient,
     QPainter,
     QPen,
     QPixmap,
@@ -67,6 +68,12 @@ def color_format() -> str:
     return _current_format
 
 
+def _alpha_percent(alpha: int) -> int:
+    """Альфа 0-255 в проценты 0-100 без дрейфа округления."""
+
+    return max(0, min(100, round(alpha * 100 / 255)))
+
+
 def _persist_color_format(fmt: str) -> None:
     """Сохраняет формат в settings.json сразу, не дожидаясь выхода."""
 
@@ -103,6 +110,7 @@ class _GradientStrip(QFrame):
         self._horizontal = horizontal
         self._position = 0.0
         self._pixmap: QPixmap | None = None
+        self._builder = None
         if horizontal:
             self.setFixedHeight(fixed_size)
         else:
@@ -119,12 +127,28 @@ class _GradientStrip(QFrame):
         return self._position
 
     def set_gradient(self, builder) -> None:
-        """Перерисовывает полосу: builder(w, h) -> QImage."""
+        """Запоминает построитель градиента и рисует полосу один раз."""
 
+        self._builder = builder
+        self.refresh_gradient()
+
+    def has_gradient(self) -> bool:
+        return self._builder is not None
+
+    def refresh_gradient(self) -> None:
+        """Перестроить кэш полосы. Дешёвый QPainter вместо цикла по пикселям."""
+
+        if self._builder is None:
+            return
         width = max(1, self.width())
         height = max(1, self.height())
-        self._pixmap = QPixmap.fromImage(builder(width, height))
+        self._pixmap = self._builder(width, height)
         self.update()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
+        super().resizeEvent(event)
+        if self._builder is not None:
+            self.refresh_gradient()
 
     def mousePressEvent(self, event) -> None:
         self._pick(event)
@@ -175,13 +199,42 @@ class _SvSquare(QFrame):
         self._hue = 0.0
         self._s = 1.0
         self._v = 1.0
+        self._gradient: QPixmap | None = None
         self.setMinimumSize(180, 150)
         self.setCursor(Qt.CrossCursor)
 
+    def _build_gradient(self) -> None:
+        """Кэширует SV-градиент через QPainter, а не построчно в Python."""
+
+        width = max(1, self.width())
+        height = max(1, self.height())
+        pixmap = QPixmap(width, height)
+        painter = QPainter(pixmap)
+
+        base = QColor.fromHsvF(self._hue, 1.0, 1.0)
+        saturation = QLinearGradient(0, 0, width, 0)
+        saturation.setColorAt(0.0, QColor("#FFFFFF"))
+        saturation.setColorAt(1.0, base)
+        painter.fillRect(pixmap.rect(), saturation)
+
+        value = QLinearGradient(0, 0, 0, height)
+        value.setColorAt(0.0, QColor(0, 0, 0, 0))
+        value.setColorAt(1.0, QColor(0, 0, 0, 255))
+        painter.fillRect(pixmap.rect(), value)
+        painter.end()
+        self._gradient = pixmap
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
+        super().resizeEvent(event)
+        self._build_gradient()
+
     def set_color(self, hue: float, saturation: float, value: float) -> None:
+        hue_changed = abs(hue - self._hue) > 1e-6
         self._hue = hue
         self._s = saturation
         self._v = value
+        if hue_changed or self._gradient is None:
+            self._build_gradient()
         self.update()
 
     def mousePressEvent(self, event) -> None:
@@ -202,14 +255,9 @@ class _SvSquare(QFrame):
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         width, height = max(1, self.width()), max(1, self.height())
-        image = QImage(width, height, QImage.Format_RGB32)
-        for x in range(width):
-            for y in range(height):
-                image.setPixelColor(
-                    x, y,
-                    QColor.fromHsvF(self._hue, x / width, 1.0 - y / height),
-                )
-        painter.drawImage(self.rect(), image)
+        if self._gradient is None:
+            self._build_gradient()
+        painter.drawPixmap(self.rect(), self._gradient)
         painter.setRenderHint(QPainter.Antialiasing)
         cx, cy = self._s * width, (1.0 - self._v) * height
         painter.setPen(QPen(QColor("#FFFFFF"), 2))
@@ -331,8 +379,10 @@ class ColorPickerDialog(QDialog):
 
         self.alpha_spin = QSpinBox()
         self.alpha_spin.setRange(0, 100)
-        self.alpha_spin.setValue(max(0, min(100, round(alpha / 2.55))))
+        self.alpha_spin.setValue(_alpha_percent(alpha))
         self.alpha_spin.setSuffix(" %")
+        self.alpha_spin.setButtonSymbols(QAbstractSpinBox.NoButtons)
+        self.alpha_spin.setAlignment(Qt.AlignCenter)
         self.alpha_spin.setFixedWidth(96)
         self.alpha_spin.setToolTip(tr("Непрозрачность в процентах"))
         bottom.addWidget(self.alpha_spin)
@@ -379,29 +429,50 @@ class ColorPickerDialog(QDialog):
         color = QColor.fromHsvF(self._hue, self._current_s, self._current_v)
         return color.red(), color.green(), color.blue(), round(self._alpha * 255)
 
+    def _hue_gradient(self, width: int, height: int) -> QPixmap:
+        """Готовая цветовая полоса, не зависящая от выбранного цвета."""
+
+        pixmap = QPixmap(width, height)
+        painter = QPainter(pixmap)
+        gradient = QLinearGradient(0, 0, width, 0)
+        for step in range(0, 361, 30):
+            gradient.setColorAt(
+                step / 360.0, QColor.fromHsvF(step / 360.0, 1.0, 1.0)
+            )
+        painter.fillRect(pixmap.rect(), gradient)
+        painter.end()
+        return pixmap
+
+    def _alpha_gradient(self, width: int, height: int) -> QPixmap:
+        """Полоса прозрачности для текущего RGB.
+
+        Заливка через QPainter давала битые пиксели: Qt хранит цвет в
+        premultiplied виде, и при альфе 1-2 цвет читается как (255, 0, 0) вместо
+        исходного. Здесь ARGB записывается явно в QImage высотой 1 пиксель,
+        затем изображение быстро растягивается по высоте. Это width вызовов
+        setPixelColor вместо width * height и ровная полоса без артефактов.
+        """
+
+        image = QImage(width, 1, QImage.Format_ARGB32)
+        base = QColor.fromHsvF(self._hue, self._current_s, self._current_v)
+        last = max(1, width - 1)
+        for x in range(width):
+            color = QColor(base)
+            color.setAlpha(round(255 * x / last))
+            image.setPixelColor(x, 0, color)
+        return QPixmap.fromImage(image).scaled(
+            width, height, Qt.IgnoreAspectRatio, Qt.FastTransformation
+        )
+
     def _repaint_strips(self) -> None:
-        hue = self._hue
+        """Обновляет только зависящую от цвета полосу, не пересоздавая все."""
 
-        def hue_builder(width: int, height: int) -> QImage:
-            image = QImage(width, height, QImage.Format_RGB32)
-            for x in range(width):
-                color = QColor.fromHsvF(x / max(1, width - 1), 1.0, 1.0)
-                for y in range(height):
-                    image.setPixelColor(x, y, color)
-            return image
-
-        def alpha_builder(width: int, height: int) -> QImage:
-            image = QImage(width, height, QImage.Format_ARGB32)
-            base = QColor.fromHsvF(hue, self._current_s, self._current_v)
-            for x in range(width):
-                color = QColor(base)
-                color.setAlphaF(x / max(1, width - 1))
-                for y in range(height):
-                    image.setPixelColor(x, y, color)
-            return image
-
-        self.hue_strip.set_gradient(hue_builder)
-        self.alpha_strip.set_gradient(alpha_builder)
+        if not self.hue_strip.has_gradient():
+            self.hue_strip.set_gradient(self._hue_gradient)
+        if not self.alpha_strip.has_gradient():
+            self.alpha_strip.set_gradient(self._alpha_gradient)
+        else:
+            self.alpha_strip.refresh_gradient()
 
     def _sync_fields(self) -> None:
         """Обновляет поля ввода под текущий цвет и активный формат."""
@@ -428,7 +499,7 @@ class ColorPickerDialog(QDialog):
         finally:
             self._loading_fields = False
         self.alpha_spin.blockSignals(True)
-        self.alpha_spin.setValue(max(0, min(100, round(alpha / 2.55))))
+        self.alpha_spin.setValue(_alpha_percent(alpha))
         self.alpha_spin.blockSignals(False)
 
     def _apply_rgb_color(self, color: QColor) -> None:

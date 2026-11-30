@@ -377,7 +377,9 @@ class DiplomaGenerator(QMainWindow):
         scroll.setObjectName("tab_scroll")
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        # Если колонка всё же станет уже содержимого, лучше показать
+        # горизонтальную прокрутку, чем молча обрезать поля под предпросмотром.
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         scroll.setWidget(page)
         return scroll
 
@@ -402,6 +404,7 @@ class DiplomaGenerator(QMainWindow):
         grid.addWidget(self.template_edit, 0, 1, 1, 2)
         btn_template = QPushButton("Обзор")
         btn_template.setObjectName("link_btn")
+        btn_template.setToolTip("Выбрать файл шаблона грамоты (JPG или PNG).")
         btn_template.clicked.connect(self.choose_template)
         grid.addWidget(btn_template, 0, 3)
 
@@ -423,14 +426,17 @@ class DiplomaGenerator(QMainWindow):
         font_row_layout.addWidget(self.font_edit, 1)
 
         self.style_combo = QComboBox()
-        # 150 px: длинные начертания вроде «ExtraLight Italic» влезают целиком.
-        self.style_combo.setFixedWidth(150)
+        # 150 px: длинные начертания вроде «ExtraLight Italic» влезают целиком,
+        # но при сжатии колонки список может уступить место полю шрифта.
+        self.style_combo.setMinimumWidth(110)
+        self.style_combo.setMaximumWidth(150)
         self.style_combo.currentTextChanged.connect(self._on_style_changed)
         font_row_layout.addWidget(self.style_combo)
         grid.addWidget(font_row, 1, 1, 1, 2)
 
         btn_font_file = QPushButton("Обзор")
         btn_font_file.setObjectName("link_btn")
+        btn_font_file.setToolTip("Выбрать файл шрифта TTF или OTF.")
         btn_font_file.clicked.connect(self.choose_font_file)
         grid.addWidget(btn_font_file, 1, 3)
 
@@ -441,6 +447,9 @@ class DiplomaGenerator(QMainWindow):
         self.apply_theme_to_completer(self.completer)
 
         style_row = QWidget()
+        # Лёша попросил оставить размер, цвет и интервал в одной строке.
+        # Зазоры между всеми элементами одинаковые, подписи не растягиваются
+        # до ширины соседних подписей.
         style_layout = QHBoxLayout(style_row)
         style_layout.setContentsMargins(0, 0, 0, 0)
         style_layout.setSpacing(10)
@@ -451,37 +460,39 @@ class DiplomaGenerator(QMainWindow):
             size_label.sizeHint().width(),
         )
         grid.setColumnMinimumWidth(0, label_width)
-        size_label.setFixedWidth(label_width)
+        size_label.setFixedWidth(size_label.sizeHint().width())
         style_layout.addWidget(size_label)
         self.font_size_spin = QSpinBox()
         self.font_size_spin.setRange(1, 2000)
         self.font_size_spin.setValue(100)
-        self.font_size_spin.setFixedWidth(96)
+        self.font_size_spin.setMinimumWidth(80)
+        self.font_size_spin.setMaximumWidth(96)
         style_layout.addWidget(self.font_size_spin)
 
-        style_layout.addSpacing(10)
         color_label = QLabel("Цвет:")
-        color_label.setFixedWidth(label_width)
+        color_label.setFixedWidth(color_label.sizeHint().width())
         style_layout.addWidget(color_label)
         # Ряд цвета по рефу Figma: второй в строке, высота - как у соседей.
         self.color_preview = ColorField(
             tuple(self.text_color),
             title="Выбрать цвет текста",
         )
-        self.color_preview.setFixedWidth(200)
+        self.color_preview.setMinimumWidth(120)
+        self.color_preview.setMaximumWidth(200)
         self.color_preview.match_height(self.font_size_spin)
         self.color_preview.changed.connect(self._on_text_color_changed)
         self._set_color_preview(self.text_color)
         style_layout.addWidget(self.color_preview)
 
-        style_layout.addSpacing(10)
         letter_label = QLabel("Интервал:")
         letter_label.setToolTip("Межбуквенный интервал")
+        letter_label.setFixedWidth(letter_label.sizeHint().width())
         style_layout.addWidget(letter_label)
         self.letter_spacing_spin = QSpinBox()
         self.letter_spacing_spin.setRange(-20, 200)
         self.letter_spacing_spin.setValue(0)
-        self.letter_spacing_spin.setFixedWidth(96)
+        self.letter_spacing_spin.setMinimumWidth(80)
+        self.letter_spacing_spin.setMaximumWidth(96)
         style_layout.addWidget(self.letter_spacing_spin)
         style_layout.addStretch()
         grid.addWidget(style_row, 2, 0, 1, 4)
@@ -493,6 +504,10 @@ class DiplomaGenerator(QMainWindow):
             show_load=True,
         )
         self.names_editor.load_button.clicked.connect(self.load_names_file)
+        self.names_editor.load_button.setToolTip(
+            "Загрузить список ФИО из текстового файла: одна строка - один человек."
+        )
+        self.names_editor.clear_button.setToolTip("Очистить список ФИО.")
         self.names_editor.changed.connect(self._on_names_changed)
 
         self.excluded_editor = NameListEditor(
@@ -503,10 +518,18 @@ class DiplomaGenerator(QMainWindow):
         )
         move_button = QPushButton("Перенести в основной список")
         move_button.setObjectName("link_btn")
+        move_button.setToolTip(
+            "Вернуть исключённые ФИО в основной список: добавить недостающие "
+            "или заменить список целиком."
+        )
         move_button.clicked.connect(self.move_excluded_to_main)
         self.excluded_editor.buttons_layout.addWidget(move_button)
 
         self.ask_before_move = QCheckBox("Спрашивать перед переносом исключений")
+        self.ask_before_move.setToolTip(
+            "Показывать выбор «добавить недостающие» или «заменить список» "
+            "перед переносом исключений."
+        )
         self.ask_before_move.setChecked(True)
         self.excluded_editor.layout().addWidget(self.ask_before_move)
 
@@ -536,7 +559,13 @@ class DiplomaGenerator(QMainWindow):
         self.rb_center = QRadioButton("По центру")
         self.rb_right = QRadioButton("По правому краю")
         self.rb_left.setChecked(True)
+        tips = {
+            "По левому краю": "Строки начинаются от левой границы блока.",
+            "По центру": "Строки выравниваются по центру блока.",
+            "По правому краю": "Строки заканчиваются у правой границы блока.",
+        }
         for button in (self.rb_left, self.rb_center, self.rb_right):
+            button.setToolTip(tips[button.text()])
             self.align_group.addButton(button)
             align_row.addWidget(button)
         align_row.addStretch()
@@ -549,8 +578,13 @@ class DiplomaGenerator(QMainWindow):
         self.x_edit = QSpinBox()
         self.x_edit.setRange(0, 100000)
         self.x_edit.setFixedWidth(96)
+        self.x_edit.setToolTip("Координата X левого края блока текста в пикселях.")
         coords.addWidget(self.x_edit, 0, 1)
         self.x_auto_check = QCheckBox("Автоцентр по X")
+        self.x_auto_check.setToolTip(
+            "Автоматически центрировать блок текста по горизонтали. "
+            "Снимите галочку, чтобы задать X вручную."
+        )
         self.x_auto_check.setChecked(True)
         self.x_auto_check.toggled.connect(self._on_auto_toggled)
         coords.addWidget(self.x_auto_check, 0, 2)
@@ -559,8 +593,13 @@ class DiplomaGenerator(QMainWindow):
         self.y_edit = QSpinBox()
         self.y_edit.setRange(0, 100000)
         self.y_edit.setFixedWidth(96)
+        self.y_edit.setToolTip("Координата Y верхнего края блока текста в пикселях.")
         coords.addWidget(self.y_edit, 1, 1)
         self.y_auto_check = QCheckBox("Автоцентр по Y")
+        self.y_auto_check.setToolTip(
+            "Автоматически центрировать блок текста по вертикали. "
+            "Снимите галочку, чтобы задать Y вручную."
+        )
         self.y_auto_check.setChecked(True)
         self.y_auto_check.toggled.connect(self._on_auto_toggled)
         coords.addWidget(self.y_auto_check, 1, 2)
@@ -586,12 +625,18 @@ class DiplomaGenerator(QMainWindow):
         self.x_offset_spin = QSpinBox()
         self.x_offset_spin.setRange(-100000, 100000)
         self.x_offset_spin.setFixedWidth(96)
+        self.x_offset_spin.setToolTip(
+            "Сдвиг блока текста вправо или влево относительно выбранной позиции."
+        )
         offset_grid.addWidget(self.x_offset_spin, 0, 2)
         offset_grid.setColumnMinimumWidth(3, 18)
         offset_grid.addWidget(QLabel("Y:"), 0, 4)
         self.y_offset_spin = QSpinBox()
         self.y_offset_spin.setRange(-100000, 100000)
         self.y_offset_spin.setFixedWidth(96)
+        self.y_offset_spin.setToolTip(
+            "Сдвиг блока текста вверх или вниз относительно выбранной позиции."
+        )
         offset_grid.addWidget(self.y_offset_spin, 0, 5)
         offset_grid.setColumnStretch(6, 1)
 
@@ -599,6 +644,9 @@ class DiplomaGenerator(QMainWindow):
         self.line_spacing_spin = QSpinBox()
         self.line_spacing_spin.setRange(0, 500)
         self.line_spacing_spin.setValue(0)
+        self.line_spacing_spin.setToolTip(
+            "Дополнительное расстояние между строками ФИО в пикселях."
+        )
         # Та же компактная ширина, что у поля «Размер» на вкладке «Основные».
         self.line_spacing_spin.setFixedWidth(96)
         offset_grid.addWidget(self.line_spacing_spin, 1, 2)
@@ -607,10 +655,17 @@ class DiplomaGenerator(QMainWindow):
         buttons = QHBoxLayout()
         pick_btn = QPushButton("Открыть редактор")
         pick_btn.setObjectName("secondary_btn")
+        pick_btn.setToolTip(
+            "Открыть редактор грамоты: точная позиция маркера, границы полей "
+            "и подсказки по управлению."
+        )
         pick_btn.clicked.connect(self.open_preview)
         buttons.addWidget(pick_btn)
         reset_btn = QPushButton("Сбросить позицию")
         reset_btn.setObjectName("link_btn")
+        reset_btn.setToolTip(
+            "Вернуть автоцентровку и нулевые смещения блока текста."
+        )
         reset_btn.clicked.connect(self.reset_position)
         buttons.addWidget(reset_btn)
         buttons.addStretch()
@@ -627,20 +682,51 @@ class DiplomaGenerator(QMainWindow):
         mode_layout.setSpacing(10)
         self.name_mode_group = QButtonGroup(self)
         modes = [
-            ("В одну строку", "single_line"),
-            ("Фамилия / Имя Отчество", "split_surname"),
-            ("Каждое слово отдельно", "split_all"),
-            ("Свой вариант (сколько слов на первой строке)", "custom"),
-            ("Авто (по доступной ширине)", "auto"),
+            (
+                "В одну строку",
+                "single_line",
+                "Все слова ФИО на одной строке.",
+            ),
+            (
+                "Фамилия / Имя Отчество",
+                "split_surname",
+                "Фамилия на первой строке, имя и отчество на второй.",
+            ),
+            (
+                "Каждое слово отдельно",
+                "split_all",
+                "Каждое слово ФИО на своей строке.",
+            ),
+            (
+                "Свой вариант (сколько слов на первой строке)",
+                "custom",
+                "Первые N слов на первой строке, остальные на следующих. "
+                "Число N задаётся в поле ниже.",
+            ),
+            (
+                "Авто (по доступной ширине)",
+                "auto",
+                "Строки переносятся автоматически по словам, чтобы текст "
+                "помещался в поля для печати с учётом шрифта.",
+            ),
         ]
-        for text, value in modes:
+        for text, value, tooltip in modes:
             radio = QRadioButton(text)
             radio.setProperty("mode", value)
+            radio.setToolTip(tooltip)
             self.name_mode_group.addButton(radio)
             mode_layout.addWidget(radio)
             if value == "single_line":
                 radio.setChecked(True)
         layout.addWidget(mode_group)
+
+        hint = QLabel(
+            "В режиме «Авто» текст переносится по словам на любое число строк "
+            "с учётом выбранного шрифта и полей для печати"
+        )
+        hint.setWordWrap(True)
+        hint.setObjectName("hint_label")
+        layout.addWidget(hint)
 
         params_group = QGroupBox("Параметры переноса")
         params_form = QFormLayout(params_group)
@@ -649,9 +735,17 @@ class DiplomaGenerator(QMainWindow):
         self.split_after_spin.setRange(1, 30)
         self.split_after_spin.setValue(1)
         self.split_after_spin.setFixedWidth(96)
+        self.split_after_spin.setToolTip(
+            "Сколько первых слов ФИО оставить на первой строке. "
+            "Работает только в режиме «Свой вариант»."
+        )
         params_form.addRow("Слов на первой строке:", self.split_after_spin)
         self.margin_spin = QSpinBox()
         self.margin_spin.setRange(0, 100000)
+        self.margin_spin.setToolTip(
+            "Отступ от краёв шаблона, внутри которого текст считается "
+            "безопасным. Используется в режиме «Авто» и при проверке границ."
+        )
         # 36 px по умолчанию: у шаблонов обычно есть технические поля,
         # и без запаса текст сразу «вылезает» за границы.
         self.margin_spin.setValue(36)
@@ -659,14 +753,6 @@ class DiplomaGenerator(QMainWindow):
         params_form.addRow("Поля для печати:", self.margin_spin)
         layout.addWidget(params_group)
 
-        hint = QLabel(
-            "В режиме «Авто» текст переносится по словам на любое число строк "
-            "с учётом выбранного шрифта и полей для печати. Проверка границ "
-            "учитывает смещения и вертикальные края."
-        )
-        hint.setWordWrap(True)
-        hint.setObjectName("hint_label")
-        layout.addWidget(hint)
         layout.addStretch()
 
     def build_tab_output(self) -> None:
@@ -679,7 +765,13 @@ class DiplomaGenerator(QMainWindow):
         format_layout.setSpacing(10)
         self.format_group = QButtonGroup(self)
         self.rb_png = QRadioButton("PNG: отдельный файл для каждого ФИО")
+        self.rb_png.setToolTip(
+            "Сохранить каждую грамоту отдельной картинкой PNG."
+        )
         self.rb_pdf = QRadioButton("PDF")
+        self.rb_pdf.setToolTip(
+            "Сохранить грамоты в PDF: по файлу на человека или одним общим файлом."
+        )
         self.rb_pdf.setChecked(True)
         self.format_group.addButton(self.rb_png)
         self.format_group.addButton(self.rb_pdf)
@@ -690,7 +782,11 @@ class DiplomaGenerator(QMainWindow):
         pdf_row.addWidget(QLabel("PDF:"))
         self.pdf_mode_group = QButtonGroup(self)
         self.rb_multi = QRadioButton("Каждому свой файл")
+        self.rb_multi.setToolTip("Создать отдельный PDF для каждого ФИО.")
         self.rb_single = QRadioButton("Один общий PDF")
+        self.rb_single.setToolTip(
+            "Собрать все грамоты в один PDF. Имя файла задаётся ниже."
+        )
         self.rb_multi.setChecked(True)
         self.pdf_mode_group.addButton(self.rb_multi)
         self.pdf_mode_group.addButton(self.rb_single)
@@ -730,6 +826,10 @@ class DiplomaGenerator(QMainWindow):
         output_layout.addWidget(self.cleanup_previous_check)
 
         self.preview_check = QCheckBox("Открывать редактор перед генерацией")
+        self.preview_check.setToolTip(
+            "Показывать окно редактора с грамотой перед каждым запуском "
+            "генерации. Живой предпросмотр при этом уже работает справа."
+        )
         # Живой предпросмотр уже показывает ту же грамоту, поэтому модальное
         # окно перед генерацией по умолчанию выключено. Кому нужна финальная
         # проверка, включают галочку один раз: выбор сохраняется.
@@ -742,8 +842,17 @@ class DiplomaGenerator(QMainWindow):
         preview_layout.setSpacing(10)
         self.preview_group = QButtonGroup(self)
         self.rb_preview_test = QRadioButton("Тестовое имя (Иванов Иван Иванович)")
+        self.rb_preview_test.setToolTip(
+            "Показывать в редакторе стандартное тестовое ФИО."
+        )
         self.rb_preview_longest = QRadioButton("Самое длинное из списка")
+        self.rb_preview_longest.setToolTip(
+            "Показывать ФИО с самым длинным текстом из списка."
+        )
         self.rb_preview_custom = QRadioButton("Свой текст:")
+        self.rb_preview_custom.setToolTip(
+            "Показывать в редакторе произвольный текст из поля ниже."
+        )
         self.rb_preview_test.setChecked(True)
         for button in (self.rb_preview_test, self.rb_preview_longest, self.rb_preview_custom):
             self.preview_group.addButton(button)
@@ -769,8 +878,13 @@ class DiplomaGenerator(QMainWindow):
         theme_layout.setSpacing(10)
         self.theme_group = QButtonGroup(self)
         self.rb_dark = QRadioButton("Тёмная")
+        self.rb_dark.setToolTip("Всегда использовать тёмное оформление.")
         self.rb_light = QRadioButton("Светлая")
+        self.rb_light.setToolTip("Всегда использовать светлое оформление.")
         self.rb_system = QRadioButton("Системная")
+        self.rb_system.setToolTip(
+            "Следовать теме Windows: светлая или тёмная выбирается автоматически."
+        )
         for button in (self.rb_dark, self.rb_light, self.rb_system):
             self.theme_group.addButton(button)
             theme_layout.addWidget(button)
@@ -781,6 +895,9 @@ class DiplomaGenerator(QMainWindow):
         language_layout = QHBoxLayout(language_group)
         language_layout.setSpacing(10)
         self.language_combo = QComboBox()
+        self.language_combo.setToolTip(
+            "Язык интерфейса. Новый язык применяется после перезапуска."
+        )
         for code, label in LANGUAGES.items():
             self.language_combo.addItem(label, code)
         current = language()
@@ -1038,7 +1155,15 @@ class DiplomaGenerator(QMainWindow):
         answer = self._message(
             "Сброс настроек",
             "Вернуть все настройки к значениям по умолчанию?",
-            [("Сбросить", "primary"), ("Отмена", "")],
+            [
+                (
+                    "Сбросить",
+                    "primary",
+                    "Вернуть настройки по умолчанию. Язык интерфейса и размер "
+                    "окна сохранятся.",
+                ),
+                ("Отмена", "", "Оставить текущие настройки без изменений."),
+            ],
             default_btn=1,
         )
         if answer != 0:
@@ -1067,7 +1192,10 @@ class DiplomaGenerator(QMainWindow):
         answer = self._message(
             tr("Смена языка"),
             tr("Чтобы применить язык, приложение нужно перезапустить."),
-            [(tr("Перезапустить сейчас"), "primary"), (tr("Позже"), "")],
+            [(tr("Перезапустить сейчас"), "primary",
+              tr("Сохранить настройки и сразу перезапустить приложение с новым языком.")),
+             (tr("Позже"), "",
+              tr("Применить язык при следующем запуске приложения."))],
         )
         if answer != 0:
             self.language_combo.blockSignals(True)
@@ -1148,7 +1276,19 @@ class DiplomaGenerator(QMainWindow):
             answer = self._message(
                 "Генерация выполняется",
                 "Генерация ещё не завершена. Отменить её и выйти?",
-                [("Отменить и выйти", ""), ("Не выходить", "primary")],
+                [
+                    (
+                        "Отменить и выйти",
+                        "",
+                        "Остановить генерацию и закрыть приложение. "
+                        "Незавершённые файлы не сохранятся.",
+                    ),
+                    (
+                        "Не выходить",
+                        "primary",
+                        "Продолжить генерацию и остаться в приложении.",
+                    ),
+                ],
                 default_btn=1,
             )
             if answer != 0:
@@ -1180,7 +1320,11 @@ class DiplomaGenerator(QMainWindow):
         answer = self._message(
             "Выход",
             "Настройки изменились. Сохранить их перед выходом?",
-            [("Сохранить", "primary"), ("Не сохранять", ""), ("Отмена", "")],
+            [
+                ("Сохранить", "primary", "Сохранить изменения настроек и выйти."),
+                ("Не сохранять", "", "Выйти без сохранения изменений."),
+                ("Отмена", "", "Вернуться в приложение."),
+            ],
             default_btn=0,
         )
         if answer == 0:
@@ -1464,8 +1608,11 @@ class DiplomaGenerator(QMainWindow):
         self.rb_multi.setEnabled(is_pdf)
         self.rb_single.setEnabled(is_pdf)
         self.pdf_name_edit.setEnabled(is_pdf and is_single)
-        self.preview_custom_edit.setEnabled(self.rb_preview_custom.isChecked())
         self._schedule_preview()
+
+    def _on_preview_custom_typed(self, _text: str) -> None:
+        if not self.rb_preview_custom.isChecked():
+            self.rb_preview_custom.setChecked(True)
 
     def choose_output_dir(self) -> None:
         path = get_existing_directory(
@@ -1571,6 +1718,7 @@ class DiplomaGenerator(QMainWindow):
             button.toggled.connect(self._update_name_controls)
         for button in self.preview_group.buttons():
             button.toggled.connect(self._schedule_preview)
+        self.preview_custom_edit.textEdited.connect(self._on_preview_custom_typed)
         self.preview_custom_edit.textChanged.connect(self._schedule_preview)
         self.names_editor.changed.connect(self._schedule_preview)
         self.style_combo.currentTextChanged.connect(self._schedule_preview)
@@ -1808,7 +1956,13 @@ class DiplomaGenerator(QMainWindow):
             answer = self._message(
                 "Загрузка списка",
                 "Текущий список не пуст. Что сделать?",
-                [("Заменить", "primary"), ("Добавить в конец", ""), ("Отмена", "")],
+                [
+                    ("Заменить", "primary",
+                     "Заменить текущий список содержимым выбранного файла."),
+                    ("Добавить в конец", "",
+                     "Добавить строки из файла в конец текущего списка."),
+                    ("Отмена", "", "Не загружать файл и оставить список как есть."),
+                ],
             )
             if answer == 0:
                 self.names_editor.set_text(new_content)
@@ -1835,9 +1989,18 @@ class DiplomaGenerator(QMainWindow):
                 "Перенос исключений",
                 "Как перенести исключения в основной список?",
                 [
-                    ("Добавить отсутствующие", "primary"),
-                    ("Заменить основной список", ""),
-                    ("Отмена", ""),
+                    (
+                        "Добавить отсутствующие",
+                        "primary",
+                        "Добавить в основной список только те ФИО, которых там "
+                        "ещё нет.",
+                    ),
+                    (
+                        "Заменить основной список",
+                        "",
+                        "Очистить основной список и заполнить его исключениями.",
+                    ),
+                    ("Отмена", "", "Оставить оба списка без изменений."),
                 ],
             )
             if answer == 0:
@@ -1975,7 +2138,20 @@ class DiplomaGenerator(QMainWindow):
             answer = self._message(
                 "Дубликаты в списке",
                 message,
-                [("Продолжить", "primary"), ("Удалить дубликаты", ""), ("Отмена", "")],
+                [
+                    (
+                        "Продолжить",
+                        "primary",
+                        "Оставить дубликаты и сгенерировать грамоты для всех "
+                        "строк списка.",
+                    ),
+                    (
+                        "Удалить дубликаты",
+                        "",
+                        "Оставить по одному экземпляру каждого ФИО и продолжить.",
+                    ),
+                    ("Отмена", "", "Не генерировать грамоты."),
+                ],
             )
             if answer == 1:
                 people = unique
@@ -2014,7 +2190,20 @@ class DiplomaGenerator(QMainWindow):
             answer = self._message(
                 "Текст выходит за поля для печати",
                 message,
-                [("Сделать все", "primary"), ("Только корректные", ""), ("Отмена", "")],
+                [
+                    (
+                        "Сделать все",
+                        "primary",
+                        "Сгенерировать все грамоты, даже если текст выходит за "
+                        "поля для печати.",
+                    ),
+                    (
+                        "Только корректные",
+                        "",
+                        "Пропустить проблемные ФИО и перенести их в исключения.",
+                    ),
+                    ("Отмена", "", "Не генерировать грамоты."),
+                ],
             )
             if answer == 1:
                 bad_keys = {tuple(parts) for parts, _ in problematic}
@@ -2045,10 +2234,19 @@ class DiplomaGenerator(QMainWindow):
                         name=target.name
                     ),
                     [
-                        ("Заменить", "primary"),
-                        ("Создать с номером", ""),
-                        ("Оставить существующий", ""),
-                        ("Отмена", ""),
+                        ("Заменить", "primary", "Перезаписать файл новой грамотой."),
+                        (
+                            "Создать с номером",
+                            "",
+                            "Сохранить существующий файл, а новую грамоту записать "
+                            "рядом с суффиксом номера.",
+                        ),
+                        (
+                            "Оставить существующий",
+                            "",
+                            "Не трогать файл: грамота для него не создаётся.",
+                        ),
+                        ("Отмена", "", "Не генерировать грамоты."),
                     ],
                 )
                 if answer == 0:
@@ -2074,10 +2272,24 @@ class DiplomaGenerator(QMainWindow):
                         "остальные ФИО будут сгенерированы."
                     ).format(count=existing),
                     [
-                        ("Заменить все", "primary"),
-                        ("Создать с номерами", ""),
-                        ("Оставить существующие", ""),
-                        ("Отмена", ""),
+                        (
+                            "Заменить все",
+                            "primary",
+                            "Перезаписать существующие файлы новыми грамотами.",
+                        ),
+                        (
+                            "Создать с номерами",
+                            "",
+                            "Оставить старые файлы, а новые сохранить рядом с "
+                            "суффиксом номера.",
+                        ),
+                        (
+                            "Оставить существующие",
+                            "",
+                            "Пропустить ФИО, для которых файл уже есть; остальные "
+                            "грамоты будут созданы.",
+                        ),
+                        ("Отмена", "", "Не генерировать грамоты."),
                     ],
                 )
                 if answer == 0:
@@ -2109,7 +2321,19 @@ class DiplomaGenerator(QMainWindow):
                         "Удалить {count} файл(ов), созданных AutoFill ранее?\n"
                         "Чужие файлы и папки не затрагиваются."
                     ).format(count=len(managed)),
-                    [("Удалить", ""), ("Отмена", "primary")],
+                    [
+                        (
+                            "Удалить",
+                            "",
+                            "Удалить только файлы из манифеста AutoFill. Шаблон, "
+                            "чужие файлы и папки не затрагиваются.",
+                        ),
+                        (
+                            "Отмена",
+                            "primary",
+                            "Не удалять файлы и продолжить генерацию без очистки.",
+                        ),
+                    ],
                     default_btn=1,
                 )
                 if answer != 0:
@@ -2254,7 +2478,14 @@ class DiplomaGenerator(QMainWindow):
         answer = self._message(
             "Готово",
             "\n".join(lines),
-            [("Открыть папку", "primary"), ("Закрыть", "")],
+            [
+                (
+                    "Открыть папку",
+                    "primary",
+                    "Открыть папку с созданными файлами в проводнике.",
+                ),
+                ("Закрыть", "", "Закрыть окно и вернуться к настройкам."),
+            ],
         )
         if answer == 0:
             self.open_output_dir()
@@ -2284,14 +2515,27 @@ class DiplomaGenerator(QMainWindow):
         self,
         title: str,
         text: str,
-        buttons: list[tuple[str, str]] | None = None,
+        buttons: list[tuple[str, str] | tuple[str, str, str]] | None = None,
         default_btn: int = 0,
     ) -> int | None:
+        specs: list[tuple[str, str, str]] = []
+        for spec in buttons or []:
+            label, kind = spec[0], spec[1]
+            tooltip = tr(spec[2]) if len(spec) > 2 and spec[2] else ""
+            if not tooltip:
+                # У каждой кнопки диалога должно быть описание, даже у «ОК».
+                close_labels = {"ОК", "OK", "Закрыть"}
+                tooltip = tr(
+                    "Закрыть окно."
+                    if label in close_labels
+                    else "Подтвердить выбор и закрыть окно."
+                )
+            specs.append((tr(label), kind, tooltip))
         dialog = MessageDialog(
             self,
             tr(title),
             tr(text),
-            buttons=[(tr(label), kind) for label, kind in (buttons or [])] or None,
+            buttons=specs or None,
             default_btn=default_btn,
         )
         self.apply_theme_to_dialog(dialog, self.current_theme)

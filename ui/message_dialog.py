@@ -3,7 +3,6 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
-    QHBoxLayout,
     QPushButton,
     QTextBrowser,
     QVBoxLayout,
@@ -11,6 +10,7 @@ from PySide6.QtWidgets import (
 
 from core.i18n import tr
 from core.screen_utils import get_window_size
+from ui.button_row import ButtonRow
 
 
 class MessageDialog(QDialog):
@@ -26,7 +26,7 @@ class MessageDialog(QDialog):
         parent=None,
         title: str = "",
         text: str = "",
-        buttons: list[tuple[str, str]] | None = None,
+        buttons: list[tuple[str, str] | tuple[str, str, str]] | None = None,
         default_btn: int = 0,
     ):
         super().__init__(parent)
@@ -58,25 +58,38 @@ class MessageDialog(QDialog):
         self.text_browser.setMinimumHeight(90)
         layout.addWidget(self.text_browser, 1)
 
-        button_layout = QHBoxLayout()
-        button_layout.setSpacing(8)
-        button_layout.addStretch()
+        button_layout = ButtonRow(self)
+        button_layout.setObjectName("dialog_buttons")
 
         button_specs = buttons or [(tr("Закрыть"), "primary")]
         default_index = max(0, min(int(default_btn), len(button_specs) - 1))
 
-        for index, (button_text, role) in enumerate(button_specs):
+        for index, spec in enumerate(button_specs):
+            button_text, role = spec[0], spec[1]
+            tooltip = spec[2] if len(spec) > 2 else ""
             button = QPushButton(button_text, self)
             if role == "primary":
                 button.setObjectName("primary_btn")
             button.setMinimumWidth(110)
+            # Основная кнопка в стиле выше остальных на 2 px. Выравниваем
+            # высоту, чтобы ряд выглядел строго одной строкой.
+            button.setMinimumHeight(35)
             button.setAutoDefault(False)
             button.setDefault(index == default_index)
+            if tooltip:
+                button.setToolTip(tooltip)
             button.clicked.connect(lambda _checked=False, idx=index: self.button_clicked(idx))
-            button_layout.addWidget(button)
+            button_layout.add_button(button)
             self.buttons.append(button)
 
-        layout.addLayout(button_layout)
+        layout.addWidget(button_layout)
+
+        # Кнопки всегда остаются в одну строку: диалог сам становится
+        # достаточно широким, чтобы подписи не перекрывались.
+        min_width = max(440, button_layout.needed_width() + 40)
+        self.setMinimumWidth(min_width)
+        if self.width() < min_width:
+            self.resize(min_width, self.height())
 
         if self.buttons:
             self.buttons[default_index].setFocus()
